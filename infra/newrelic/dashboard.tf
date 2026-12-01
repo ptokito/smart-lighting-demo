@@ -43,7 +43,8 @@ resource "newrelic_one_dashboard" "lighting" {
       column   = 1
       width    = 3
       height   = 3
-      critical = 99
+      critical = 95
+      warning  = 99
       nrql_query {
         query = "FROM Metric SELECT clamp_max(sum(newrelic.sli.good) / sum(newrelic.sli.valid) * 100, 100) AS 'SLO attainment %' WHERE sli.guid = '${local.slo_light}' SINCE 7 days ago"
       }
