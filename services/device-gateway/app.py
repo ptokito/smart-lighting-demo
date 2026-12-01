@@ -177,6 +177,9 @@ def relay_command(body: Command):
         ("deviceKind", kind),
         ("command", body.command),
     ])
+    # Same context on the span, so it shows in the distributed trace panel.
+    for key, value in (("district", district), ("deviceId", body.device_id), ("command", body.command)):
+        newrelic.agent.add_custom_span_attribute(key, value)
 
     started = time.monotonic()
     time.sleep(field_network_delay_ms(district) / 1000.0)   # simulated radio round trip
@@ -204,6 +207,7 @@ def relay_command(body: Command):
         "onTime": ack_ms <= 2000,
     })
     newrelic.agent.add_custom_attribute("ackMs", ack_ms)
+    newrelic.agent.add_custom_span_attribute("ackMs", ack_ms)
 
     if ack_ms > 2000:
         log.warning("slow acknowledgement device=%s district=%s ack_ms=%d", body.device_id, district, ack_ms)

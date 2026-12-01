@@ -218,6 +218,11 @@ def send_command(body: CommandIn):
     district = body.device_id.split("-")[1] if body.device_id.count("-") == 2 else "unknown"
     newrelic.agent.add_custom_attributes([("deviceId", body.device_id), ("district", district),
                                           ("command", body.command)])
+    # Transaction attributes show on the transaction trace, not on the span in
+    # the distributed trace view. Put the same context on the span too, so the
+    # trace panel and FROM Span queries can filter by district.
+    for key, value in (("district", district), ("deviceId", body.device_id), ("command", body.command)):
+        newrelic.agent.add_custom_span_attribute(key, value)
     # requests is auto-instrumented: this call becomes an "external" span and
     # carries the trace context header to device-gateway.
     resp = requests.post(f"{GATEWAY_URL}/commands", json=body.model_dump(), timeout=GATEWAY_TIMEOUT_S)

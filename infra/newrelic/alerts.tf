@@ -123,7 +123,7 @@ resource "newrelic_nrql_alert_condition" "devices_silent" {
 resource "newrelic_nrql_alert_condition" "response_time" {
   policy_id                    = newrelic_alert_policy.lighting.id
   name                         = "Service response time high"
-  description                  = "95th percentile web response time above 0.75 s for any lighting service (warning above 0.4 s), excluding light commands, whose time is set by the field network and is watched by the light-command alert and SLO. Open the service in APM, check the Transactions and Databases tabs, then a slow trace."
+  description                  = "95th percentile web response time above 1.5 s for any lighting service (warning above 1 s), excluding light commands, whose time is set by the field network and is watched by the light-command alert and SLO. Open the service in APM, check the Transactions and Databases tabs, then a slow trace."
   title_template               = "{{tags.appName}} is responding slowly"
   type                         = "static"
   enabled                      = true
@@ -137,13 +137,13 @@ resource "newrelic_nrql_alert_condition" "response_time" {
   }
   critical {
     operator              = "above"
-    threshold             = 0.75
+    threshold             = 1.5
     threshold_duration    = 180
     threshold_occurrences = "all"
   }
   warning {
     operator              = "above"
-    threshold             = 0.4
+    threshold             = 1.0
     threshold_duration    = 180
     threshold_occurrences = "all"
   }

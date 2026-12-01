@@ -65,6 +65,33 @@ flowchart LR
 
 Reset with `./scripts/demo.sh all-off`, and revert the release with a second commit (`"version": "1.1.1", "statusCache": true`), which records its own marker.
 
+## The 15-minute troubleshooting demo
+
+One incident, start to finish: an engineer goes from a response-time spike to the owning team, and the `district` custom attribute is what isolates it.
+
+1. About 15 minutes before: `./scripts/demo.sh gateway-lag RV`. Riverside commands take 4 to 8 s, every service still returns 200, and the light-command service level burns.
+2. About 10 minutes later: `./scripts/demo-check.sh` runs the demo's NRQL through the API and confirms Riverside stands out and the span attributes are arriving.
+3. In New Relic: Issues, then lighting-api's summary (no deploy marker near the spike), then the query builder:
+
+```sql
+-- Isolate: which district?
+SELECT percentile(duration, 95) FROM Transaction
+WHERE appName = 'lighting-api' AND name LIKE '%send_command%'
+FACET district SINCE 30 minutes ago TIMESERIES
+
+-- Blast radius: how many lights?
+SELECT uniqueCount(deviceId) AS 'Lights affected', count(*) AS 'Slow commands'
+FROM Transaction WHERE appName = 'lighting-api' AND district = 'RV' AND duration > 2
+SINCE 30 minutes ago
+
+-- Confirm on the business event
+SELECT average(ackMs), max(ackMs) FROM LightCommand
+FACET district SINCE 30 minutes ago COMPARE WITH 1 day ago
+```
+
+4. Distributed tracing: open a slow trace. The database spans take milliseconds; the time is inside device-gateway, waiting on the Riverside field network. `district` now shows on the spans (`add_custom_span_attribute`).
+5. Afterwards: `./scripts/demo.sh all-off`.
+
 ## Build it
 
 All commands run on your Ubuntu workstation VM. Each block says what it does.
